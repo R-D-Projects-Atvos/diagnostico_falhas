@@ -17,7 +17,12 @@ Substituicao total com protecao.py. Sem --gravar, so simula.
 
 Uso:
   propy -u src\\processamento\\materializar_painel_falhas.py [--gravar] [--destino NOME]
-  --destino padrao: PAINEL_FALHAS_TALHAO_CENARIO (cenario; producao so com aprovacao)
+  --destino padrao: PAINEL_FALHAS_TALHAO (producao, grupo E do ciclo das 6h)
+            cenario: --destino PAINEL_FALHAS_TALHAO_CENARIO
+
+Servico publicado: PAINEL_FALHAS (referenciado, so Query), lido pelo Dashboard
+"Falhas de Plantio - Cana-planta" (repo local portal_apps). O porte que entra
+e o mesmo da view: ultima avaliacao aprovada ate o voo.
 
 Geotecnologia / Cartografia - Atvos
 """
@@ -41,7 +46,8 @@ arcpy.env.overwriteOutput = True
 STATUS_REPORT = SDE + r"\ATVOSPUBLICADOR.Status_Report_VANT"
 BASE_SAFRA = SDE + r"\ATVOSPUBLICADOR.BASE_SAFRA"
 MISSAO = SDE + r"\ATVOSPUBLICADOR.STG_VOO_MISSAO"
-DESTINO_PADRAO = "PAINEL_FALHAS_TALHAO_CENARIO"
+PORTE = SDE + r"\ATVOSPUBLICADOR.STG_PORTE_AVALIACAO"
+DESTINO_PADRAO = "PAINEL_FALHAS_TALHAO"
 
 # nome, tipo, tamanho, apelido
 CAMPOS = [
@@ -58,6 +64,9 @@ CAMPOS = [
     ("DT_PLANTIO", "DATE", None, "Plantio"),
     ("DT_VOO", "DATE", None, "Voo"),
     ("DT_PUBLICACAO_PIMS", "DATE", None, "Publicação no PIMS"),
+    ("DT_PORTE", "DATE", None, "Avaliação de porte"),
+    ("PILOTO_PORTE", "TEXT", 60, "Piloto da avaliação"),
+    ("DIAS_PORTE_ATE_VOO", "LONG", None, "Dias da avaliação ao voo"),
     ("ATUALIZADO_EM", "DATE", None, "Atualizado em"),
 ]
 
@@ -87,6 +96,13 @@ def ler():
             if chave and saida and tipo == "Falhas" and (res or "") != "Interrompido":
                 voos.setdefault(str(chave), []).append(saida)
 
+    # porte: ultima avaliacao APROVADA ate o voo (mesma regra da view)
+    portes = {}
+    with arcpy.da.SearchCursor(PORTE, ["CHAVESIG", "DT_AVALIACAO", "PILOTO", "PORTE_ADEQUADO"]) as cur:
+        for chave, dt_av, piloto, ok in cur:
+            if chave and dt_av and ok == "sim":
+                portes.setdefault(str(chave), []).append((dt_av, piloto))
+
     agora = datetime.datetime.now()
     linhas = []
     sr_campos = ["Layer", "UNIDADE", "DE_UPNIVEL1", "CD_UPNIVEL3", "ADMIN", "VARIEDADE",
@@ -95,10 +111,14 @@ def ler():
         for chave, unid, faz, tal, adm, var, area, pct, dt_pl, dt_pub in cur:
             chave = str(chave) if chave else None
             cand = [d for d in voos.get(chave, []) if dt_pub is None or d <= dt_pub]
+            dt_voo = max(cand) if cand else None
+            aval = [p for p in portes.get(chave, []) if dt_voo is None or p[0] <= dt_voo]
+            dt_porte, piloto = max(aval) if aval else (None, None)
+            dias = (dt_voo.date() - dt_porte.date()).days if (dt_voo and dt_porte) else None
             linhas.append([
                 chave, unid, faz, None if tal is None else str(tal), adm, var,
                 area, pct, (pct * area) if (pct is not None and area is not None) else None,
-                status_meta(pct), dt_pl, max(cand) if cand else None, dt_pub, agora,
+                status_meta(pct), dt_pl, dt_voo, dt_pub, dt_porte, piloto, dias, agora,
                 geom.get(chave),
             ])
     return linhas, sr
@@ -106,12 +126,14 @@ def ler():
 
 def garantir_destino(destino, sr):
     caminho = SDE + "\\ATVOSPUBLICADOR." + destino
-    if arcpy.Exists(caminho):
-        return caminho
-    print("criando %s ..." % destino)
-    arcpy.management.CreateFeatureclass(SDE, destino, "POLYGON", spatial_reference=sr)
+    if not arcpy.Exists(caminho):
+        print("criando %s ..." % destino)
+        arcpy.management.CreateFeatureclass(SDE, destino, "POLYGON", spatial_reference=sr)
+    existentes = {f.name.upper() for f in arcpy.ListFields(caminho)}
     for nome, tipo, tam, apelido in CAMPOS:
-        arcpy.management.AddField(caminho, nome, tipo, field_length=tam, field_alias=apelido)
+        if nome.upper() not in existentes:
+            print("  campo novo: %s" % nome)
+            arcpy.management.AddField(caminho, nome, tipo, field_length=tam, field_alias=apelido)
     return caminho
 
 

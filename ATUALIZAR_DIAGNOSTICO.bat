@@ -19,6 +19,8 @@ REM      outras rodam com o cadastro de ontem. Do monitoramento em
 REM      diante, cada etapa so roda se a anterior terminou bem.
 REM   D) classificar_epoca_plantio.py -> EPOCA_PLANTIO_TALHAO
 REM                                     (a data de plantio vem do PIMS, do A)
+REM   E) materializar_painel_falhas.py -> PAINEL_FALHAS_TALHAO
+REM                                     (tabela leve do painel do Portal)
 REM
 REM  Agendado no Task Scheduler (\GEOTECNOLOGIA\atualizar_diagnostico), 6h,
 REM  depois da atualizacao da base - o vinculo e o clima dependem dela.
@@ -111,6 +113,17 @@ echo ---------------- [D] classificar_epoca_plantio.py  %TIME% ---------------- 
 %PY% -u "%REPO%src\processamento\classificar_epoca_plantio.py" >> "%LOG%" 2>&1
 if errorlevel 1 (
     echo [X] classificar_epoca_plantio.py FALHOU em %TIME%. >> "%LOG%"
+    set FALHOU=1
+)
+
+REM --------------------------- E --------------------------------------
+REM  Tabela leve do painel de falhas no Portal. Usa o A (percentual) e o B
+REM  (missoes e porte); se um deles falhou, regrava com o que ha no banco.
+echo. >> "%LOG%"
+echo ---------------- [E] materializar_painel_falhas.py  %TIME% ---------------- >> "%LOG%"
+%PY% -u "%REPO%src\processamento\materializar_painel_falhas.py" --gravar >> "%LOG%" 2>&1
+if errorlevel 1 (
+    echo [X] materializar_painel_falhas.py FALHOU em %TIME%. O painel fica com os dados de ontem. >> "%LOG%"
     set FALHOU=1
 )
 
