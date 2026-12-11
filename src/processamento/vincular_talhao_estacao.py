@@ -103,6 +103,10 @@ def ler_talhoes():
 
     O cursor do arcpy respeita o archiving, entao nao ha risco de vir versao
     antiga - diferente de consulta SQL direta.
+
+    Chavesig fora do padrao de 14 digitos fica de fora: nao cabe no campo e,
+    sem ela, uma unica feicao invalida derrubava a gravacao inteira depois do
+    DeleteRows (11/12/2026: "Muda 18-05-23", "009 - Sem Plantio" na database).
     """
     centroides, origem = {}, {}
     for caminho, marca in ((FC_DATABASE, "DATABASE"),
@@ -110,12 +114,15 @@ def ler_talhoes():
         if not arcpy.Exists(caminho):
             print("AVISO: %s nao encontrada - ignorada" % caminho)
             continue
-        n = 0
+        n, invalidas = 0, []
         with arcpy.da.SearchCursor(caminho, ["Chavesig", "SHAPE@"]) as cur:
             for chave, geom in cur:
                 if not chave or geom is None:
                     continue
                 chave = str(chave).strip()
+                if len(chave) != 14 or not chave.isdigit():
+                    invalidas.append(chave)
+                    continue
                 n += 1
                 if chave not in centroides:
                     p = geom.trueCentroid
@@ -123,6 +130,10 @@ def ler_talhoes():
                 origem[chave] = ("AMBAS" if origem.get(chave, marca) != marca
                                  else marca)
         print("  %-12s: %d feicoes" % (marca, n))
+        if invalidas:
+            print("  AVISO: %d feicao(oes) da %s com chavesig fora do padrao "
+                  "ignorada(s): %s" % (len(invalidas), marca,
+                                       ", ".join(sorted(set(invalidas))[:20])))
     print("chavesig distintos: %d" % len(centroides))
     return centroides, origem
 
