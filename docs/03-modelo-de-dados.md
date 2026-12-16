@@ -232,6 +232,47 @@ Classe da época de plantio de cada talhão. 5.720 linhas.
 | `MOTIVO_RESSALVA` | declividade na fronteira ou talhão dividido entre unidades |
 | `DATA_CALCULO` | |
 
+### `EVENTOS_AGRONOMICOS` (tabela)
+
+A linha do tempo de cada talhão com resultado de falha, da colheita anterior ao
+voo: uma linha por talhão, data e operação do PIMS. Cerca de 69 mil linhas para
+5.243 talhões (simulação de 16/12/2026). Gravada pelo
+`carga_contexto_agronomico.py`.
+
+| Campo | Observação |
+|---|---|
+| `CHAVESIG`, `DATA` | |
+| `DIAS_DO_PLANTIO` | negativo antes do plantio |
+| `FASE` | `Antes do plantio`, `Plantio` (até 7 dias de cada lado) ou `Depois do plantio` |
+| `GRUPO` | Preparo do solo, Correcao do solo, Controle de daninhas, Rotacao, Plantio, Tratos, Conservacao ou Outra — pelo nome da operação |
+| `CD_OPERACAO`, `OPERACAO` | |
+| `AREA_HA` | área executada no dia; nula quando só há o lançamento do insumo |
+| `INSUMOS` | `PRODUTO dose UN/ha; ...` — dose **real** do `INSU_LOCAL` |
+| `DATA_CARGA` | |
+
+### `CONTEXTO_AGRONOMICO` (tabela)
+
+O resumo do mesmo período: uma linha por talhão.
+
+| Bloco | Campos |
+|---|---|
+| Janela | `JANELA_INICIO` (`_FONTE`: `COLHEITA` ou `PADRAO`), `JANELA_FIM` (`_FONTE`: `VOO` ou `PADRAO`), `N_EVENTOS` |
+| Preparo | `PREP_DT_INICIO`, `PREP_DT_FIM`, `PREP_DIAS_ATE_PLANTIO`, `PREP_OPERACOES`, `CORRECAO` (operação: produtos e dose), `ROTACAO`, `N_DESSECACOES`, `CONSERVACAO` |
+| Plantio | `DT_PLANTIO`, `DT_PLANTIO_FIM`, `N_BOLETINS`, `AREA_PLANTADA_HA`, `FRENTE`, `SISTEMA`, `VARIEDADE`, `ESPACAMENTO` |
+| Muda | `MUDA_T_HA` (apontada), `MUDA_ESTAGIO` (predominante pelo peso), `MUDA_ESTAGIOS` (% de cada), `MUDA_TCH_ORIGEM`, `MUDA_ORIGENS` |
+| Qualidade da muda | `MUDA_N_AVALIACOES`, `MUDA_ADER_COMPRIMENTO`, `MUDA_ADER_UMA_GEMA` (0 a 1), `MUDA_GEMAS_DANIF_PCT` — avaliação do corte no talhão de origem até 60 dias antes |
+| Qualidade do plantio | `PLANT_N_AVALIACOES`, `PLANT_GEMAS_AMOSTRA`, `PLANT_T_HA_MEDIDA` (acima de 40 t/ha é descartada), `PLANT_ADER_VAO`, `PLANT_ADER_SULCO`, `PLANT_ADER_COBRICAO` |
+| Sulco e tratos | `SULCO_PRODUTOS`, `HERB_DIAS_APOS_PLANTIO`, `HERB_PRODUTOS`, `TRATOS_ATE_VOO` |
+
+Cobertura na simulação de 16/12/2026: plantio e origem da muda 100%, estágio
+98%, sulco 79%, herbicida 81%, correção 73%, preparo 67%, avaliação do corte de
+muda 17%, avaliação do plantio 6%. A janela começa na colheita em só 27% dos
+talhões: na reforma o talhão costuma trocar de código e a colheita fica no
+código antigo. Sem ela, a janela começa 365 dias antes do plantio e trato e
+plantio anteriores ao plantio saem, por serem do ciclo passado.
+
+**Não habilitar archiving** nas duas: são regravadas inteiras.
+
 ---
 
 ## Tabelas consumidas, mantidas por outros processos

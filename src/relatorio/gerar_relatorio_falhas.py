@@ -24,6 +24,7 @@ import datetime
 import functools
 import os
 import subprocess
+import sys
 import time
 import arcpy
 import numpy as np
@@ -32,6 +33,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap, BoundaryNorm
 from matplotlib.patches import Polygon as MplPolygon
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bloco_contexto_agronomico  # noqa: E402
 
 print = functools.partial(print, flush=True)
 arcpy.env.overwriteOutput = True
@@ -735,7 +739,8 @@ def bloco_distribuicao(classes):
     return linhas
 
 
-def montar_html(registros, res, nome_png, classes, nome_chuva, nome_linhas):
+def montar_html(registros, res, nome_png, classes, nome_chuva, nome_linhas,
+                contexto_agronomico=""):
     r0 = registros[0]
     cores_status = {"Dentro da meta": "t-ok", "Atencao": "t-at",
                     "Critico": "t-cr", "Sem resultado": "t-na"}
@@ -838,6 +843,8 @@ def montar_html(registros, res, nome_png, classes, nome_chuva, nome_linhas):
                           % nome_chuva) if nome_chuva else
                          '<div class="vazio">Sem serie diaria para a janela.</div>',
         "gerado": datetime.datetime.now().strftime("%d/%m/%Y as %H:%M"),
+        "contexto_agronomico": contexto_agronomico,
+        "css_contexto": bloco_contexto_agronomico.CSS,
     }
     return TEMPLATE % contexto
 
@@ -916,6 +923,7 @@ img.mapa{max-height:56mm;object-fit:contain;break-inside:avoid;page-break-inside
 .faixa .preenche{height:7px;border-radius:2px}
 .faixa .leg{font-size:9px;color:#6B7378;margin-top:2px}
 .rod{border-top:1px solid #D8DEE2;margin-top:14px;padding:6px 18px;font-size:9px;color:#6B7378;display:flex;justify-content:space-between}
+%(css_contexto)s
 @media print{body{background:#fff}.page{margin:0;box-shadow:none;page-break-after:always}@page{size:A4 landscape;margin:0}}
 </style></head><body>
 
@@ -972,7 +980,7 @@ img.mapa{max-height:56mm;object-fit:contain;break-inside:avoid;page-break-inside
     <div class="eyebrow" style="margin-top:14px">Linha do tempo da area</div>
     %(linha_tempo)s
   </div>
-  <div class="rod"><span>Geotecnologia &middot; Cartografia e Operacao VANT</span><span>Pagina 1 de 3</span></div>
+  <div class="rod"><span>Geotecnologia &middot; Cartografia e Operacao VANT</span><span>Pagina 1 de 4</span></div>
 </section>
 
 <section class="page">
@@ -1010,7 +1018,7 @@ img.mapa{max-height:56mm;object-fit:contain;break-inside:avoid;page-break-inside
       </div>
     </div>
   </div>
-  <div class="rod"><span>Percentual oficial conforme PIMS</span><span>Pagina 2 de 3</span></div>
+  <div class="rod"><span>Percentual oficial conforme PIMS</span><span>Pagina 2 de 4</span></div>
 </section>
 
 <section class="page">
@@ -1039,7 +1047,18 @@ img.mapa{max-height:56mm;object-fit:contain;break-inside:avoid;page-break-inside
       </div>
     </div>
   </div>
-  <div class="rod"><span>Estacoes meteorologicas Atvos &middot; gerado em %(gerado)s</span><span>Pagina 3 de 3</span></div>
+  <div class="rod"><span>Estacoes meteorologicas Atvos &middot; gerado em %(gerado)s</span><span>Pagina 3 de 4</span></div>
+</section>
+
+<section class="page">
+  <div class="cab">
+    <div><div class="marca">ATVOS &middot; GEOTECNOLOGIA</div><h1>Contexto agronomico</h1></div>
+    <div class="dir"><b>Fazenda %(fazenda)s</b><br>da colheita anterior ao voo de falhas</div>
+  </div>
+  <div class="corpo" style="break-inside:auto">
+    %(contexto_agronomico)s
+  </div>
+  <div class="rod"><span>Operacoes, insumos e avaliacoes de qualidade conforme PIMS</span><span>Pagina 4 de 4</span></div>
 </section>
 </body></html>
 """
@@ -1113,7 +1132,7 @@ def gerar_uma(fazenda):
         nome_chuva = None
 
     html = montar_html(registros, res, nome_png, classes, nome_chuva,
-                       nome_linhas)
+                       nome_linhas, bloco_contexto_agronomico.bloco(registros))
     destino = os.path.join(pasta, "relatorio_falhas_%s.html" % fazenda)
     with open(destino, "w", encoding="utf-8") as f:
         f.write(html)
@@ -1164,7 +1183,6 @@ def gerar_lote():
 
 
 if __name__ == "__main__":
-    import sys
     alvo = FAZENDA or (sys.argv[1] if len(sys.argv) > 1 else None)
     if alvo:
         print("gerando relatorio da fazenda %s" % alvo)

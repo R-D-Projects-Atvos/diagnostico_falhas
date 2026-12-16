@@ -2,7 +2,7 @@
 REM =====================================================================
 REM  ATVOS - Atualizacao diaria dos dados do diagnostico de falhas
 REM
-REM  Quatro grupos independentes - a falha de um nao impede os outros:
+REM  Grupos independentes - a falha de um nao impede os outros:
 REM
 REM   A) carga_status_report.py      -> Status_Report_VANT
 REM                                     (percentual oficial, BigQuery)
@@ -19,6 +19,9 @@ REM      outras rodam com o cadastro de ontem. Do monitoramento em
 REM      diante, cada etapa so roda se a anterior terminou bem.
 REM   D) classificar_epoca_plantio.py -> EPOCA_PLANTIO_TALHAO
 REM                                     (a data de plantio vem do PIMS, do A)
+REM   F) carga_contexto_agronomico.py -> EVENTOS_AGRONOMICOS,
+REM                                     CONTEXTO_AGRONOMICO (PIMS, BigQuery;
+REM                                     talhoes do A, voo do B)
 REM
 REM  Agendado no Task Scheduler (\GEOTECNOLOGIA\atualizar_diagnostico), 6h,
 REM  depois da atualizacao da base - o vinculo e o clima dependem dela.
@@ -111,6 +114,18 @@ echo ---------------- [D] classificar_epoca_plantio.py  %TIME% ---------------- 
 %PY% -u "%REPO%src\processamento\classificar_epoca_plantio.py" >> "%LOG%" 2>&1
 if errorlevel 1 (
     echo [X] classificar_epoca_plantio.py FALHOU em %TIME%. >> "%LOG%"
+    set FALHOU=1
+)
+
+REM --------------------------- F --------------------------------------
+REM  Contexto agronomico (pagina 4 do relatorio). Usa o A (talhoes e data de
+REM  plantio) e o B (data do voo); se um deles falhou, roda com o que ha no
+REM  banco. Leva alguns minutos: sao nove consultas ao PIMS por lote.
+echo. >> "%LOG%"
+echo ---------------- [F] carga_contexto_agronomico.py  %TIME% ---------------- >> "%LOG%"
+%PY% -u "%REPO%src\carga\carga_contexto_agronomico.py" --gravar >> "%LOG%" 2>&1
+if errorlevel 1 (
+    echo [X] carga_contexto_agronomico.py FALHOU em %TIME%. A pagina 4 fica com os dados de ontem. >> "%LOG%"
     set FALHOU=1
 )
 
