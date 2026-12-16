@@ -6,6 +6,16 @@ Formato: o que mudou e por quê. Versões seguem `MAJOR.MINOR`.
 
 ### Adicionado
 
+- Contexto agronômico (cenário): `carga_contexto_agronomico.py` monta, do PIMS,
+  a linha do tempo de cada talhão da colheita anterior ao voo
+  (`EVENTOS_AGRONOMICOS`) e o resumo (`CONTEXTO_AGRONOMICO`): preparo, correção,
+  plantio, origem, estágio e qualidade da muda, avaliação do plantio, produtos do
+  sulco e tratos. O relatório ganha a página 4, "Contexto agronômico": um cartão
+  por talhão, com a linha do tempo em faixas por grupo de operação (mesma escala
+  de dias para a fazenda inteira, plantio e voo marcados), a muda e a avaliação
+  do plantio em medidores e os produtos de correção, sulco e herbicida em
+  etiquetas. Entra no ciclo das 6h como passo F do `ATUALIZAR_DIAGNOSTICO.bat`.
+
 - Relatório sob demanda no servidor: `GERAR_RELATORIO_FALHAS.bat` pede o código
   da fazenda, mostra o que encontrou para conferência e gera o PDF numa pasta
   própria por usuário e por execução. Liberado para João, Mateus, Leonardo e

@@ -217,7 +217,29 @@ Os tiles são baixados uma vez para `D:\GEO\DEM`.
 
 **Uso:** `src/processamento/declividade_talhao.py`.
 
-## 9. Fontes ainda não integradas
+## 9. PIMS — operações, insumos, plantio e qualidade
+
+**Origem:** `dl-bq-prd.cdc_processed_pims`, pela conexão BigQuery do ArcGIS no
+OneDrive do João (a mesma do percentual oficial). Chave do talhão:
+`CD_UPNIVEL1/2/3`, com espaços — sempre com `TRIM`.
+
+| Tabela | O que traz |
+|---|---|
+| `PIMSCS_PA_OS_EXECUT` + `PA_OS_HE` + `OPERACOES` | operação executada por talhão, data e área |
+| `PIMSCS_INSU_LOCAL` + `INSUMOS` | insumo aplicado por talhão e operação, com dose programada e real |
+| `PIMSCS_APT_PLANT_HE` | boletim de plantio (`FG_REPLANTIO='P'`): frente, sistema, variedade, área |
+| `PIMSCS_APT_PLANT_DE` | origem da muda por boletim: talhão de origem, cargas e peso médio |
+| `PIMSCS_HISTPREPRO` + `ESTAGIOS` | `CD_HIST='S'`: estágio e TCH do talhão de origem; `CD_HIST='E'`: encerramento da safra, a data da colheita |
+| `PIMSCS_APT_CTRQLD_HE/DE` + `OPERXINDIC` | avaliação de qualidade: 363/484 corte de muda, 474/805 plantio |
+
+O `CD_ATIV` do cadastro de operações não agrupa nada útil (mistura calcário com
+transporte de muda); o grupo sai do nome, em
+`src/processamento/contexto_agronomico.py`. Gemas brocadas, doentes e secas
+existem no cadastro da avaliação do corte de muda, mas não são preenchidas.
+
+**Uso:** `src/carga/carga_contexto_agronomico.py`.
+
+## 10. Fontes ainda não integradas
 
 `pics_area` resolveria o vínculo talhão–estação pelo cadastro oficial da Zeus,
 em vez do nosso cálculo de proximidade — depende de casar o `areaId` com o

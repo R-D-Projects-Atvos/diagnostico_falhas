@@ -85,6 +85,7 @@ oficial.
 | `declividade_talhao` | logo depois do vínculo | baixa os tiles só na primeira vez |
 | `carga_matriz_plantio` | quando a matriz for revisada | |
 | `classificar_epoca_plantio` | diária, 6h | pelo `ATUALIZAR_DIAGNOSTICO.bat`; acompanha a data do PIMS |
+| `carga_contexto_agronomico` | diária, 6h | pelo `ATUALIZAR_DIAGNOSTICO.bat` (passo F); alguns minutos de consulta ao PIMS |
 | `criar_view_relatorio` | só quando a definição mudar | |
 | `solicitar_relatorio_falhas` | sob demanda | pelo `GERAR_RELATORIO_FALHAS.bat`; ver [08](08-relatorio-sob-demanda.md) |
 | `gerar_relatorio_falhas` | sob demanda | ou após novas cargas |
@@ -96,8 +97,8 @@ autenticado no geoportal, porque a conexão usa `GIS("pro")`.
 
 Tarefa `\GEOTECNOLOGIA\atualizar_diagnostico`, todo dia às **6h**, depois da
 atualização da base das 5h (que leva de 7 a 28 minutos): o vínculo e o clima
-dependem dela. Roda o `ATUALIZAR_DIAGNOSTICO.bat` da raiz do clone, em quatro
-grupos independentes — a falha de um não impede os outros:
+dependem dela. Roda o `ATUALIZAR_DIAGNOSTICO.bat` da raiz do clone, em grupos
+independentes — a falha de um não impede os outros:
 
 - **A.** `carga_status_report.py --gravar` → `Status_Report_VANT` (percentual oficial)
 - **B.** `sincronizar_surveys_vant.py --gravar` → `STG_PORTE_AVALIACAO`,
@@ -109,6 +110,9 @@ grupos independentes — a falha de um não impede os outros:
   bem
 - **D.** `classificar_epoca_plantio.py` → `EPOCA_PLANTIO_TALHAO`; usa a data de
   plantio do PIMS, então vem depois do A
+- **F.** `carga_contexto_agronomico.py --gravar` → `EVENTOS_AGRONOMICOS` e
+  `CONTEXTO_AGRONOMICO` (página 4 do relatório); usa os talhões do A e o voo do B.
+  A letra E fica para o painel de falhas, em outro ramo
 
 Log em `D:\GEO\LOGS\atualizacao_diagnostico_<data>_<conta>.log`. A tarefa roda na
 conta do João e só com a sessão dele aberta no servidor — desconectada serve.
