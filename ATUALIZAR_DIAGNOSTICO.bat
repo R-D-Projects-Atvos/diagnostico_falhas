@@ -22,6 +22,12 @@ REM                                     (a data de plantio vem do PIMS, do A)
 REM   F) carga_contexto_agronomico.py -> EVENTOS_AGRONOMICOS,
 REM                                     CONTEXTO_AGRONOMICO (PIMS, BigQuery;
 REM                                     talhoes do A, voo do B)
+REM   G) carga_ortomosaicos.py       -> ORTOMOSAICO_TALHAO e as imagens em
+REM                                     D:\GEO\FALHAS\ortomosaicos (PDFs de
+REM                                     falhas da Bem Agro; ate 400 por ciclo)
+REM   H) carga_fotos_porte.py        -> fotos da avaliacao de porte em
+REM                                     D:\GEO\FALHAS\fotos_porte (anexos do
+REM                                     survey no Portal; ate 500 por ciclo)
 REM
 REM  Agendado no Task Scheduler (\GEOTECNOLOGIA\atualizar_diagnostico), 6h,
 REM  depois da atualizacao da base - o vinculo e o clima dependem dela.
@@ -126,6 +132,29 @@ echo ---------------- [F] carga_contexto_agronomico.py  %TIME% ---------------- 
 %PY% -u "%REPO%src\carga\carga_contexto_agronomico.py" --gravar >> "%LOG%" 2>&1
 if errorlevel 1 (
     echo [X] carga_contexto_agronomico.py FALHOU em %TIME%. A pagina 4 fica com os dados de ontem. >> "%LOG%"
+    set FALHOU=1
+)
+
+REM --------------------------- G --------------------------------------
+REM  Ortomosaico (pagina 1 e miniaturas da pagina 4). Baixa so os PDFs de
+REM  voo que ainda nao estao no cache, ate 400 por ciclo; o que sobrar vem
+REM  no ciclo seguinte. Se falhar, o relatorio usa as imagens que ja ha.
+echo. >> "%LOG%"
+echo ---------------- [G] carga_ortomosaicos.py  %TIME% ---------------- >> "%LOG%"
+%PY% -u "%REPO%src\carga\carga_ortomosaicos.py" --gravar >> "%LOG%" 2>&1
+if errorlevel 1 (
+    echo [X] carga_ortomosaicos.py FALHOU em %TIME%. O relatorio usa as imagens que ja estao no cache. >> "%LOG%"
+    set FALHOU=1
+)
+
+REM --------------------------- H --------------------------------------
+REM  Fotos da avaliacao de porte (pagina 5). Baixa so as que ainda nao estao
+REM  no cache. Se falhar, o relatorio usa as fotos que ja ha.
+echo. >> "%LOG%"
+echo ---------------- [H] carga_fotos_porte.py  %TIME% ---------------- >> "%LOG%"
+%PY% -u "%REPO%src\carga\carga_fotos_porte.py" --gravar >> "%LOG%" 2>&1
+if errorlevel 1 (
+    echo [X] carga_fotos_porte.py FALHOU em %TIME%. O relatorio usa as fotos que ja estao no cache. >> "%LOG%"
     set FALHOU=1
 )
 

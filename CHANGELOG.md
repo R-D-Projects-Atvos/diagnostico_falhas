@@ -6,6 +6,21 @@ Formato: o que mudou e por quê. Versões seguem `MAJOR.MINOR`.
 
 ### Adicionado
 
+- Avaliação de porte no relatório (cenário): página 5, com um cartão por
+  avaliação do piloto entre o plantio e o voo — data, apto ou não, talhões
+  cobertos, dias até o voo, retorno previsto, observação e a foto tirada no
+  talhão. A avaliação que liberou o voo fica em destaque. A página só entra
+  quando há avaliação. `carga_fotos_porte.py` guarda as fotos (anexos do survey
+  no Portal) em `D:\GEO\FALHAS\fotos_porte`; passo H do ciclo das 6h.
+
+- Ortomosaico no relatório (cenário): `carga_ortomosaicos.py` extrai a imagem do
+  voo dos PDFs de falhas da Bem Agro (um por talhão e um da área), guarda
+  reduzida em `D:\GEO\FALHAS\ortomosaicos` e registra o voo mais recente de cada
+  talhão em `ORTOMOSAICO_TALHAO`. A página 1 mostra a área no lugar do espaço
+  reservado e cada cartão da página 4 ganha a miniatura do talhão. O TIF ficou de
+  fora: de 0,5 a 14 GB, sem pirâmides. Entra no ciclo das 6h como passo G, até
+  400 PDFs por ciclo.
+
 - Contexto agronômico (cenário): `carga_contexto_agronomico.py` monta, do PIMS,
   a linha do tempo de cada talhão da colheita anterior ao voo
   (`EVENTOS_AGRONOMICOS`) e o resumo (`CONTEXTO_AGRONOMICO`): preparo, correção,

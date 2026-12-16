@@ -80,6 +80,15 @@ Campos úteis do pai: `dt_avaliacao`, `piloto` (lista codificada, oito pilotos),
 
 Não existe campo de altura ou classificação do porte — a avaliação é binária.
 
+**Foto:** cada avaliação tem uma, anexada ao pai (JPEG de ~0,3 MB, pergunta
+`foto_campo`; 1.229 de 1.229 em 16/12/2026). Vale para todos os talhões da
+avaliação. `carga_fotos_porte.py` guarda em `D:\GEO\FALHAS\fotos_porte`, com o
+`uniquerowid` no nome, e o relatório monta a página 5 a partir dela.
+
+O formulário novo da lista por GPS (`service_7fc96160a91c4d3a849c81dea467e132`,
+em teste desde 12/11/2026) também tem foto e altura em cm, mas ainda não entra
+na `STG_PORTE_AVALIACAO` — nem, portanto, no relatório.
+
 **Checklist e Registro de Missão — VANT**
 `service_ffb97edbaa524ba3872425369a9b214b`
 
@@ -239,7 +248,24 @@ existem no cadastro da avaliação do corte de muda, mas não são preenchidas.
 
 **Uso:** `src/carga/carga_contexto_agronomico.py`.
 
-## 10. Fontes ainda não integradas
+## 10. Bem Agro — PDFs de falhas (ortomosaico)
+
+**Origem:** `dl-bq-prd.bronze_bem_agro`, tabelas `Downloads` (arquivos de cada
+processamento, com link aberto) e `FalhasTalhao` (talhão e projeto por
+processamento).
+
+Cada voo de falhas tem um `FALHAS_<talhão>.pdf` por talhão e um `..._TOTAL.pdf`
+da área, de 1 a 3 MB. A página 1 de cada um traz o ortomosaico já recortado,
+num JPEG de ~9.000 px, com o contorno, as falhas e o percentual desenhados pela
+Bem Agro. A carga extrai essa imagem (a maior da página; a outra é o logo) e
+guarda reduzida.
+
+O `Orthomosaico.tif` da mesma tabela não serve: tem de 0,5 a 14 GB, sem
+pirâmides, e o recorte de um talhão pela rede leva minutos.
+
+**Uso:** `src/carga/carga_ortomosaicos.py` → `src/relatorio/ortomosaico.py`.
+
+## 11. Fontes ainda não integradas
 
 `pics_area` resolveria o vínculo talhão–estação pelo cadastro oficial da Zeus,
 em vez do nosso cálculo de proximidade — depende de casar o `areaId` com o

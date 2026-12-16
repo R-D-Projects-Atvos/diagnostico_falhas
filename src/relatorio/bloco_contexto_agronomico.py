@@ -352,7 +352,19 @@ def correcao_curta(texto):
     return "; ".join(p for p in produtos if p and not re.match(r"^\d\d/\d\d/\d\d", p))
 
 
-def cartao(r, c, eventos, dmin, dmax, faixas):
+def bloco_miniatura(miniatura):
+    """Recorte do ortomosaico no talhao (PDF de falhas da Bem Agro)."""
+    if not miniatura:
+        return ("<div class='c-col'><div class='c-tit'>Imagem do voo</div>"
+                "<div class='mini sem'>sem imagem da Bem Agro</div></div>")
+    nome, voo = miniatura
+    return ("<div class='c-col'><div class='c-tit'>Imagem do voo</div>"
+            "<img class='mini-orto' src='%s' alt='Ortomosaico do talhao'>"
+            "<div class='mini'>voo de %s &middot; falhas pela Bem Agro</div></div>"
+            % (esc(nome), dmy(como_data(voo))))
+
+
+def cartao(r, c, eventos, dmin, dmax, faixas, miniatura=None):
     status = r.get("STATUS_META") or ""
     herb = c["HERB_DIAS_APOS_PLANTIO"]
     if c["JANELA_INICIO_FONTE"] == "COLHEITA":
@@ -373,6 +385,7 @@ def cartao(r, c, eventos, dmin, dmax, faixas):
       <div class="c-corpo">
         <div class="c-col"><div class="c-tit">Muda</div>%s</div>
         <div class="c-col"><div class="c-tit">Plantio</div>%s</div>
+        %s
       </div>
       <div class="c-prod">
         <div class="pr"><span class="pr-r">Correcao</span><div>%s</div></div>
@@ -384,7 +397,7 @@ def cartao(r, c, eventos, dmin, dmax, faixas):
         esc(r["TALHAO"]), dmy(como_data(c["DT_PLANTIO"])), prep,
         num(r.get("FALHA_PCT"), 1, "%"), CLASSE_STATUS.get(status, "t-na"), esc(status),
         svg_linha_do_tempo(r, c, eventos, dmin, dmax, faixas),
-        bloco_muda(c), bloco_plantio(c),
+        bloco_muda(c), bloco_plantio(c), bloco_miniatura(miniatura),
         etiquetas(correcao_curta(c["CORRECAO"]), "ch-cor"),
         etiquetas(c["SULCO_PRODUTOS"], "ch-sul"),
         (" D+%d" % herb) if herb is not None else "",
@@ -400,7 +413,7 @@ def legenda(faixas):
             "<span class='lg'><i class='ln tr'></i>voo de falhas</span></div>" % itens)
 
 
-def bloco(registros):
+def bloco(registros, miniaturas=None):
     """HTML do corpo da pagina. Nunca levanta erro: o contexto e acessorio."""
     try:
         contextos, eventos = ler({r["CHAVESIG"] for r in registros})
@@ -414,8 +427,10 @@ def bloco(registros):
              if r["CHAVESIG"] in contextos]
     dmin, dmax = escala(contextos, eventos, ordem)
     faixas = faixas_usadas(eventos, ordem)
+    miniaturas = miniaturas or {}
     cartoes = "".join(cartao(r, contextos[r["CHAVESIG"]], eventos.get(r["CHAVESIG"], []),
-                             dmin, dmax, faixas) for r in ordem[:MAX_CARTOES])
+                             dmin, dmax, faixas, miniaturas.get(r["CHAVESIG"]))
+                      for r in ordem[:MAX_CARTOES])
     resto = ordem[MAX_CARTOES:]
     nota_resto = ""
     if resto:
@@ -461,7 +476,8 @@ svg.lt text{font-family:Tahoma,Verdana,sans-serif}
 svg.lt .ex{font-size:8px;fill:#6B7378}
 svg.lt .voo{fill:#2F3336}
 svg.lt .fx{font-size:8.5px;fill:#2F3336}
-.c-corpo{display:grid;grid-template-columns:1fr 1fr;gap:14px;border-top:1px solid #EDF1F3;padding-top:6px}
+.c-corpo{display:grid;grid-template-columns:1fr 1fr 0.95fr;gap:12px;border-top:1px solid #EDF1F3;padding-top:6px}
+img.mini-orto{width:100%;max-height:40mm;object-fit:contain;display:block;border:1px solid #E1E7EB;border-radius:3px;background:#fff;margin-bottom:2px}
 .c-prod{border-top:1px solid #EDF1F3;margin-top:6px;padding-top:5px}
 .pr{display:grid;grid-template-columns:22mm 1fr;gap:4px;align-items:start;margin-bottom:2px}
 .pr-r{font-size:8.5px;letter-spacing:.5px;text-transform:uppercase;color:#33657F;font-weight:bold;padding-top:2px}

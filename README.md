@@ -61,7 +61,8 @@ Detalhes em [`docs/02-arquitetura.md`](docs/02-arquitetura.md).
 | Indicadores climáticos | em produção, 5.529 talhões com a data de plantio do PIMS, janelas antes e depois do plantio; atualizados todo dia às 6h a partir da planilha do Excel |
 | Solo, declividade e época de plantio | em produção só para USL-UEL, 5.720 talhões, atualizada todo dia às 6h; problemas conhecidos em [pendências](docs/07-pendencias.md) |
 | Balanço hídrico / CAD | **bloqueado** — ver [pendências](docs/07-pendencias.md) |
-| Ortomosaico no relatório | espaço reservado, sem decisão |
+| Ortomosaico no relatório | em cenário: imagem do PDF de falhas da Bem Agro na página 1 e miniatura por talhão na página 4 |
+| Avaliação de porte com foto | em cenário: página 5, um cartão por avaliação do piloto com a foto, do plantio ao voo |
 
 ---
 

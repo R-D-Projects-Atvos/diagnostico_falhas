@@ -191,9 +191,9 @@ Fora do escopo deste produto, mas descoberto por ele.
 
 ## Melhorias de produto
 
-**Ortomosaico na página 1.** Espaço já reservado. A decisão pendente é o
-formato: o TIF inteiro é pesado demais; um recorte da área em baixa resolução
-cumpre a função.
+**Ortomosaico.** Em cenário: a imagem vem do PDF de falhas da Bem Agro, não do
+TIF (ver [fontes](05-fontes-de-dados.md)). Cerca de 32% dos talhões ainda não têm
+PDF; para eles a página 1 mostra o aviso e o cartão sai sem miniatura.
 
 **Página 4 — fatores agronômicos e encaminhamento.** Existia no modelo original
 e foi cortada: os fatores disponíveis hoje são poucos, e o encaminhamento
