@@ -86,6 +86,8 @@ oficial.
 | `carga_matriz_plantio` | quando a matriz for revisada | |
 | `classificar_epoca_plantio` | diária, 6h | pelo `ATUALIZAR_DIAGNOSTICO.bat`; acompanha a data do PIMS |
 | `carga_contexto_agronomico` | diária, 6h | pelo `ATUALIZAR_DIAGNOSTICO.bat` (passo F); alguns minutos de consulta ao PIMS |
+| `carga_ortomosaicos` | diária, 6h | pelo `ATUALIZAR_DIAGNOSTICO.bat` (passo G); baixa só os PDFs que faltam, até 400 por ciclo |
+| `carga_fotos_porte` | diária, 6h | pelo `ATUALIZAR_DIAGNOSTICO.bat` (passo H); baixa só as fotos que faltam, até 500 por ciclo |
 | `criar_view_relatorio` | só quando a definição mudar | |
 | `solicitar_relatorio_falhas` | sob demanda | pelo `GERAR_RELATORIO_FALHAS.bat`; ver [08](08-relatorio-sob-demanda.md) |
 | `gerar_relatorio_falhas` | sob demanda | ou após novas cargas |
@@ -113,6 +115,13 @@ independentes — a falha de um não impede os outros:
 - **F.** `carga_contexto_agronomico.py --gravar` → `EVENTOS_AGRONOMICOS` e
   `CONTEXTO_AGRONOMICO` (página 4 do relatório); usa os talhões do A e o voo do B.
   A letra E fica para o painel de falhas, em outro ramo
+- **G.** `carga_ortomosaicos.py --gravar` → imagens em `D:\GEO\FALHAS\ortomosaicos`
+  e `ORTOMOSAICO_TALHAO` (página 1 e miniaturas da página 4). Baixa só os PDFs
+  que ainda não estão no cache, até 400 por ciclo. A primeira carga, com uns
+  6.200 PDFs, roda à mão com `--limite 0`
+- **H.** `carga_fotos_porte.py --gravar` → fotos da avaliação de porte em
+  `D:\GEO\FALHAS\fotos_porte` (página 5). Lê os anexos do survey no Portal com a
+  sessão do Pro; baixa só as que faltam, até 500 por ciclo
 
 Log em `D:\GEO\LOGS\atualizacao_diagnostico_<data>_<conta>.log`. A tarefa roda na
 conta do João e só com a sessão dele aberta no servidor — desconectada serve.

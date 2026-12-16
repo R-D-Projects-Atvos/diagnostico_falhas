@@ -36,6 +36,8 @@ from matplotlib.patches import Polygon as MplPolygon
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bloco_contexto_agronomico  # noqa: E402
+import ortomosaico  # noqa: E402
+import bloco_porte  # noqa: E402
 
 print = functools.partial(print, flush=True)
 arcpy.env.overwriteOutput = True
@@ -739,8 +741,33 @@ def bloco_distribuicao(classes):
     return linhas
 
 
+def bloco_ortomosaico(orto):
+    """Imagem da area na pagina 1: o ortomosaico do PDF de falhas da Bem
+    Agro, com contorno, falhas e percentual ja desenhados por ela."""
+    if not orto or not orto.get("area"):
+        return ('<div class="reservado">Ortomosaico indisponivel: a Bem Agro ainda '
+                'nao entregou o PDF de falhas desta area, ou ele nao foi carregado.</div>')
+    return ('<img class="mapa orto" src="%s" alt="Ortomosaico do voo">'
+            '<p style="font-size:9px;color:#6B7378;margin-top:4px">%s. Falhas e '
+            'percentuais desenhados pela Bem Agro.</p>' % (orto["area"], orto["legenda_area"]))
+
+
+PAGINA_PORTE = """
+<section class="page">
+  <div class="cab">
+    <div><div class="marca">ATVOS &middot; GEOTECNOLOGIA</div><h1>Avaliacao de porte</h1></div>
+    <div class="dir"><b>Fazenda %(fazenda)s</b><br>do plantio ao voo de falhas</div>
+  </div>
+  <div class="corpo">
+    %(porte)s
+  </div>
+  <div class="rod"><span>Survey123 Avaliacao de Porte &middot; fotos do piloto</span><span>Pagina 5 de 5</span></div>
+</section>
+"""
+
+
 def montar_html(registros, res, nome_png, classes, nome_chuva, nome_linhas,
-                contexto_agronomico=""):
+                contexto_agronomico="", orto=None, porte=""):
     r0 = registros[0]
     cores_status = {"Dentro da meta": "t-ok", "Atencao": "t-at",
                     "Critico": "t-cr", "Sem resultado": "t-na"}
@@ -844,7 +871,11 @@ def montar_html(registros, res, nome_png, classes, nome_chuva, nome_linhas,
                          '<div class="vazio">Sem serie diaria para a janela.</div>',
         "gerado": datetime.datetime.now().strftime("%d/%m/%Y as %H:%M"),
         "contexto_agronomico": contexto_agronomico,
-        "css_contexto": bloco_contexto_agronomico.CSS,
+        "ortomosaico": bloco_ortomosaico(orto),
+        "css_contexto": bloco_contexto_agronomico.CSS + bloco_porte.CSS,
+        "total_paginas": 5 if porte else 4,
+        "pagina_porte": (PAGINA_PORTE % {"fazenda": r0["FAZENDA"], "porte": porte})
+                        if porte else "",
     }
     return TEMPLATE % contexto
 
@@ -890,6 +921,7 @@ tr.destaque td{background:#FDF3F1}
 /* imagem nao pode ser quebrada entre paginas: sem limite de altura o
    navegador empurra a figura inteira para a pagina seguinte */
 img.mapa{max-height:56mm;object-fit:contain;break-inside:avoid;page-break-inside:avoid}
+img.orto{max-height:62mm;background:#fff}
 .grid > div{break-inside:avoid;page-break-inside:avoid}
 .corpo{break-inside:avoid}
 .faixa,.comp,.kpi,table{break-inside:avoid;page-break-inside:avoid}
@@ -956,8 +988,7 @@ img.mapa{max-height:56mm;object-fit:contain;break-inside:avoid;page-break-inside
       </div>
       <div>
         <div class="eyebrow">Ortomosaico</div>
-        <div class="reservado">Espaco reservado para o ortomosaico do voo<br>
-          <span style="font-size:9px">a definir: recorte da area em baixa resolucao</span></div>
+        %(ortomosaico)s
       </div>
     </div>
 
@@ -980,7 +1011,7 @@ img.mapa{max-height:56mm;object-fit:contain;break-inside:avoid;page-break-inside
     <div class="eyebrow" style="margin-top:14px">Linha do tempo da area</div>
     %(linha_tempo)s
   </div>
-  <div class="rod"><span>Geotecnologia &middot; Cartografia e Operacao VANT</span><span>Pagina 1 de 4</span></div>
+  <div class="rod"><span>Geotecnologia &middot; Cartografia e Operacao VANT</span><span>Pagina 1 de %(total_paginas)s</span></div>
 </section>
 
 <section class="page">
@@ -1018,7 +1049,7 @@ img.mapa{max-height:56mm;object-fit:contain;break-inside:avoid;page-break-inside
       </div>
     </div>
   </div>
-  <div class="rod"><span>Percentual oficial conforme PIMS</span><span>Pagina 2 de 4</span></div>
+  <div class="rod"><span>Percentual oficial conforme PIMS</span><span>Pagina 2 de %(total_paginas)s</span></div>
 </section>
 
 <section class="page">
@@ -1047,7 +1078,7 @@ img.mapa{max-height:56mm;object-fit:contain;break-inside:avoid;page-break-inside
       </div>
     </div>
   </div>
-  <div class="rod"><span>Estacoes meteorologicas Atvos &middot; gerado em %(gerado)s</span><span>Pagina 3 de 4</span></div>
+  <div class="rod"><span>Estacoes meteorologicas Atvos &middot; gerado em %(gerado)s</span><span>Pagina 3 de %(total_paginas)s</span></div>
 </section>
 
 <section class="page">
@@ -1058,9 +1089,9 @@ img.mapa{max-height:56mm;object-fit:contain;break-inside:avoid;page-break-inside
   <div class="corpo" style="break-inside:auto">
     %(contexto_agronomico)s
   </div>
-  <div class="rod"><span>Operacoes, insumos e avaliacoes de qualidade conforme PIMS</span><span>Pagina 4 de 4</span></div>
+  <div class="rod"><span>Operacoes, insumos e avaliacoes de qualidade conforme PIMS</span><span>Pagina 4 de %(total_paginas)s</span></div>
 </section>
-</body></html>
+%(pagina_porte)s</body></html>
 """
 
 
@@ -1131,8 +1162,10 @@ def gerar_uma(fazenda):
                          os.path.join(pasta, nome_chuva)):
         nome_chuva = None
 
-    html = montar_html(registros, res, nome_png, classes, nome_chuva,
-                       nome_linhas, bloco_contexto_agronomico.bloco(registros))
+    orto = ortomosaico.preparar(registros, pasta)
+    html = montar_html(registros, res, nome_png, classes, nome_chuva, nome_linhas,
+                       bloco_contexto_agronomico.bloco(registros, orto["talhoes"]),
+                       orto, bloco_porte.bloco(registros, pasta))
     destino = os.path.join(pasta, "relatorio_falhas_%s.html" % fazenda)
     with open(destino, "w", encoding="utf-8") as f:
         f.write(html)

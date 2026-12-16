@@ -273,6 +273,28 @@ plantio anteriores ao plantio saem, por serem do ciclo passado.
 
 **Não habilitar archiving** nas duas: são regravadas inteiras.
 
+### `ORTOMOSAICO_TALHAO` (tabela)
+
+Imagem do voo de falhas de cada talhão, extraída do PDF da Bem Agro por
+`carga_ortomosaicos.py`. Uma linha por talhão da `Status_Report_VANT` que tem
+PDF: fica o voo mais recente (data no nome do projeto; desempate pela conclusão).
+
+| Campo | Observação |
+|---|---|
+| `CHAVESIG` | |
+| `PROCESSING_ID`, `PROJETO` | processamento e nome do projeto na Bem Agro |
+| `DATA_VOO` | do nome do projeto (`..._ddmmaa_...`) |
+| `CONCLUSAO` | conclusão do processamento na Bem Agro |
+| `ARQ_TALHAO` | JPEG do talhão no cache, 700 px no lado maior; nulo se só há o PDF da área |
+| `ARQ_AREA` | JPEG da área do voo (o `..._TOTAL.pdf`), 1.600 px |
+| `DATA_CARGA` | |
+
+As imagens ficam em `D:\GEO\FALHAS\ortomosaicos\<processing_id>\`
+(`talhao_<n>.jpg`, `area.jpg`) e nunca são apagadas: o voo não muda depois de
+divulgado. O relatório copia as do talhão e a da área para a própria pasta.
+Simulação de 16/12/2026: 3.554 de 5.243 talhões (68%) com PDF, 97 só com o da
+área. Regravada inteira; **não habilitar archiving**.
+
 ---
 
 ## Tabelas consumidas, mantidas por outros processos
