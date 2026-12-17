@@ -41,6 +41,7 @@ Geotecnologia / Cartografia - Atvos
 """
 
 import collections
+import concurrent.futures
 import datetime
 import functools
 import io
@@ -80,6 +81,7 @@ QUALIDADE_JPEG = 82
 # historico (a ~30 Mbit/s, 1.000 PDFs levam perto de uma hora)
 LIMITE_DOWNLOADS = 400
 TEMPO_LIMITE_S = 120
+PARALELO = 6
 
 # 'Falhas_410237_0001_111226_ ENCERRADO' -> fazenda, setor, data do voo
 PROJETO = re.compile(r"(\d{6})_(\d{4})_(\d{6}(?:\d{2})?)")
@@ -179,16 +181,40 @@ def escolher(linhas, chaves):
     return {k: v[1] for k, v in melhor.items()}
 
 
-def imagem_do_pdf(dados):
+def imagem_do_pdf(dados, lado=None):
     """A maior imagem da primeira pagina do PDF da Bem Agro (o ortomosaico).
-    A segunda imagem e o logo."""
+    A segunda imagem e o logo.
+
+    O ortomosaico vem em JPEG de ~9.000 px. Decodificar inteiro para reduzir
+    a 700 px levava 4 a 6 s por PDF; com lado, o JPEG ja e lido reduzido
+    (draft do Pillow, escala 1/2 a 1/8), em uma fracao disso."""
+    from PIL import Image
     from pypdf import PdfReader
 
     pagina = PdfReader(io.BytesIO(dados)).pages[0]
-    imagens = [img.image for img in pagina.images]
-    if not imagens:
+    def objeto(v):
+        return v.get_object() if v is not None else {}
+
+    recursos = objeto(pagina.get("/Resources"))
+    xobjs = objeto(recursos.get("/XObject"))
+    candidatos = []
+    for nome in xobjs:
+        obj = xobjs[nome].get_object()
+        if obj.get("/Subtype") == "/Image":
+            candidatos.append((int(obj.get("/Width", 0)) * int(obj.get("/Height", 0)), obj))
+    if not candidatos:
         return None
-    return max(imagens, key=lambda im: im.size[0] * im.size[1])
+    _, obj = max(candidatos, key=lambda c: c[0])
+    filtro = obj.get("/Filter")
+    if filtro == "/DCTDecode" or filtro == ["/DCTDecode"]:
+        imagem = Image.open(io.BytesIO(obj._data))
+        if lado:
+            imagem.draft("RGB", (lado, lado))
+        imagem.load()
+        return imagem
+    # outro formato: o caminho lento, pelo pypdf
+    imagens = [img.image for img in pagina.images]
+    return max(imagens, key=lambda im: im.size[0] * im.size[1]) if imagens else None
 
 
 def reduzir_e_salvar(imagem, destino, lado):
@@ -225,20 +251,28 @@ def buscar_imagens(entregas, pasta, limite):
     if limite:
         unicos = unicos[:limite]
     print("PDFs a baixar nesta execucao: %d" % len(unicos))
+    def um(tarefa):
+        url, destino, lado = tarefa
+        try:
+            imagem = imagem_do_pdf(baixar(url), lado)
+            if imagem is None:
+                return destino, "PDF sem imagem"
+            reduzir_e_salvar(imagem, destino, lado)
+            return destino, None
+        except Exception as erro:  # um PDF ruim nao derruba a carga
+            return destino, "%s: %s" % (type(erro).__name__, str(erro)[:80])
+
+    # o tempo e quase todo espera de rede: varios PDFs ao mesmo tempo
     baixados, falhas = 0, []
     inicio = time.time()
-    for i, (url, destino, lado) in enumerate(unicos, 1):
-        try:
-            imagem = imagem_do_pdf(baixar(url))
-            if imagem is None:
-                falhas.append((destino, "PDF sem imagem"))
-                continue
-            reduzir_e_salvar(imagem, destino, lado)
-            baixados += 1
-        except Exception as erro:  # um PDF ruim nao derruba a carga
-            falhas.append((destino, "%s: %s" % (type(erro).__name__, str(erro)[:80])))
-        if i % 50 == 0:
-            print("  %d de %d (%.0f s)" % (i, len(unicos), time.time() - inicio))
+    with concurrent.futures.ThreadPoolExecutor(PARALELO) as pool:
+        for i, (destino, motivo) in enumerate(pool.map(um, unicos), 1):
+            if motivo:
+                falhas.append((destino, motivo))
+            else:
+                baixados += 1
+            if i % 100 == 0:
+                print("  %d de %d (%.0f s)" % (i, len(unicos), time.time() - inicio))
     return baixados, falhas
 
 
